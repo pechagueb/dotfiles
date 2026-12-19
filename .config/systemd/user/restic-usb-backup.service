@@ -1,0 +1,6 @@
+[Unit]
+Description=Weekly encrypted Restic backup to external USB
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/restic-usb-backup

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Restic USB backup every Sunday at noon
+
+[Timer]
+OnCalendar=Sun *-*-* 12:00:00
+Persistent=true
+Unit=restic-usb-backup.service
+
+[Install]
+WantedBy=timers.target
