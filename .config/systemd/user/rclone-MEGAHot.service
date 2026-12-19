@@ -1,0 +1,15 @@
+[Unit]
+Description=Montar MEGA Hot con rclone
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/bin/mkdir -p /home/patricioeb/MEGAHot
+ExecStart=/usr/bin/rclone mount MegaHot: /home/patricioeb/MEGAHot --vfs-cache-mode writes
+ExecStop=-/usr/bin/fusermount -uz /home/patricioeb/MEGAHot
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

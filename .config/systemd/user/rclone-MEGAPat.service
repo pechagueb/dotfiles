@@ -1,0 +1,15 @@
+[Unit]
+Description=Montar MEGA Pat con rclone
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/bin/mkdir -p /home/patricioeb/MEGAPat
+ExecStart=/usr/bin/rclone mount MegaPat: /home/patricioeb/MEGAPat --vfs-cache-mode writes
+ExecStop=-/usr/bin/fusermount -uz /home/patricioeb/MEGAPat
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Montar Google Drive con rclone
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/bin/mkdir -p /home/patricioeb/gDrive
+ExecStart=/usr/bin/rclone mount GDrive: /home/patricioeb/gDrive --vfs-cache-mode full
+ExecStop=-/usr/bin/fusermount -uz /home/patricioeb/gDrive
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
