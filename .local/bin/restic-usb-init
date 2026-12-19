@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+USB_MOUNT='/mnt/usb-JMicron_Tech_DD56419883914-0:0-part1'
+REPOSITORY="$USB_MOUNT/restic/patricioeb"
+CONFIG_DIR="$HOME/.config/restic"
+PASSWORD_FILE="$CONFIG_DIR/password"
+
+if ! mountpoint -q "$USB_MOUNT"; then
+  echo "USB is not mounted at $USB_MOUNT" >&2
+  exit 1
+fi
+if [[ ! -w "$USB_MOUNT" ]]; then
+  echo "USB is mounted read-only or is not writable; remount it read-write, then retry" >&2
+  exit 1
+fi
+if [[ -f "$REPOSITORY/config" ]]; then
+  echo "A Restic repository already exists at $REPOSITORY; leaving it untouched" >&2
+  exit 1
+fi
+if [[ -e "$PASSWORD_FILE" ]]; then
+  echo "Password file already exists at $PASSWORD_FILE; leaving it untouched" >&2
+  exit 1
+fi
+
+mkdir -p -m 0700 "$CONFIG_DIR"
+umask 077
+read -r -s -p 'Create a strong Restic password: ' password
+printf '\n'
+read -r -s -p 'Re-enter the Restic password: ' password_confirm
+printf '\n'
+if [[ -z "$password" || "$password" != "$password_confirm" ]]; then
+  unset password password_confirm
+  echo 'Passwords were empty or did not match; no repository created' >&2
+  exit 1
+fi
+printf '%s' "$password" > "$PASSWORD_FILE"
+unset password password_confirm
+export RESTIC_REPOSITORY="$REPOSITORY"
+export RESTIC_PASSWORD_FILE="$PASSWORD_FILE"
+mkdir -p "$REPOSITORY"
+restic init
+"$HOME/.local/bin/restic-usb-backup"

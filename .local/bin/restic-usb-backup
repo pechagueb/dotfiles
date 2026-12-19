@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+USB_MOUNT='/mnt/usb-JMicron_Tech_DD56419883914-0:0-part1'
+REPOSITORY="$USB_MOUNT/restic/patricioeb"
+PASSWORD_FILE="$HOME/.config/restic/password"
+
+if ! mountpoint -q "$USB_MOUNT"; then
+  echo "Restic USB backup: drive is not mounted at $USB_MOUNT" >&2
+  exit 1
+fi
+if [[ ! -w "$USB_MOUNT" ]]; then
+  echo "Restic USB backup: drive is mounted read-only or is not writable" >&2
+  exit 1
+fi
+if [[ ! -r "$PASSWORD_FILE" ]]; then
+  echo "Restic USB backup: password file is missing; run restic-usb-init first" >&2
+  exit 1
+fi
+if [[ ! -f "$REPOSITORY/config" ]]; then
+  echo "Restic USB backup: repository is not initialized; run restic-usb-init first" >&2
+  exit 1
+fi
+
+export RESTIC_REPOSITORY="$REPOSITORY"
+export RESTIC_PASSWORD_FILE="$PASSWORD_FILE"
+
+restic backup "$HOME" \
+  --one-file-system \
+  --exclude-caches \
+  --exclude="$HOME/.cache/**" \
+  --exclude="$HOME/gDrive/**" \
+  --exclude="$HOME/MEGAYapa/**" \
+  --exclude="$HOME/MEGAHot/**" \
+  --exclude="$HOME/MEGAPat/**"
+restic forget --keep-weekly 8 --keep-monthly 12 --prune

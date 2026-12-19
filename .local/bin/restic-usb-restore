@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+USB_MOUNT='/mnt/usb-JMicron_Tech_DD56419883914-0:0-part1'
+REPOSITORY="$USB_MOUNT/restic/patricioeb"
+PASSWORD_FILE="$HOME/.config/restic/password"
+
+usage() {
+  cat <<'USAGE'
+Uso:
+  restic-usb-restore [snapshot] [destino]
+  restic-usb-restore --list
+
+Por defecto restaura el snapshot más reciente en una carpeta nueva:
+  ~/Restic-Restauracion-AAAAmmdd-HHMMSS
+
+Ejemplos:
+  restic-usb-restore
+  restic-usb-restore latest /tmp/restauracion
+  restic-usb-restore abc123 /home/patricioeb/Restaurado
+  restic-usb-restore --list
+USAGE
+}
+
+if [[ "${1:-}" == '-h' || "${1:-}" == '--help' ]]; then
+  usage
+  exit 0
+fi
+
+if ! mountpoint -q "$USB_MOUNT"; then
+  echo "El USB no está montado en $USB_MOUNT" >&2
+  exit 1
+fi
+if [[ ! -r "$PASSWORD_FILE" ]]; then
+  echo "No encuentro el archivo de contraseña: $PASSWORD_FILE" >&2
+  exit 1
+fi
+if [[ ! -f "$REPOSITORY/config" ]]; then
+  echo "No encuentro el repositorio Restic en $REPOSITORY" >&2
+  exit 1
+fi
+
+export RESTIC_REPOSITORY="$REPOSITORY"
+export RESTIC_PASSWORD_FILE="$PASSWORD_FILE"
+
+if [[ "${1:-}" == '--list' ]]; then
+  restic snapshots
+  exit 0
+fi
+
+snapshot="${1:-latest}"
+target="${2:-$HOME/Restic-Restauracion-$(date +%Y%m%d-%H%M%S)}"
+if [[ $# -gt 2 ]]; then
+  usage >&2
+  exit 2
+fi
+
+if [[ "$target" == '/' ]]; then
+  echo 'Vas a restaurar en / y podrías sobrescribir archivos actuales.' >&2
+  read -r -p 'Escribe RESTAURAR-EN-RAIZ para continuar: ' confirmation
+  if [[ "$confirmation" != 'RESTAURAR-EN-RAIZ' ]]; then
+    echo 'Restauración cancelada.'
+    exit 1
+  fi
+fi
+
+printf 'Restaurando snapshot %s en %s\n' "$snapshot" "$target"
+restic restore "$snapshot" --target "$target"
+printf 'Restauración terminada.\n'
